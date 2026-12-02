@@ -12,7 +12,16 @@ export function plan( answer, allFloors, threshold ) {
 	// The model answers with the id of a floor in `label`, like 'floor_3'. find() gives the floor that has that id.
 	const pickedFloor = allFloors.find( ( floor ) => floor.id === answer.label );
 
-	// You write the rules here in the workshop. Until then the elevator goes to any floor the model picks.
+	// The model is not sure enough. The elevator stays.
+	if ( answer.confidence < threshold ) {
+		return;
+	}
 
+	// The floor is closed. The elevator stays.
+	if ( pickedFloor.closed ) {
+		return;
+	}
+
+	// The elevator goes to the floor the model picked.
 	return pickedFloor;
 }
