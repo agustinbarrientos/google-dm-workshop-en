@@ -295,7 +295,7 @@ function floorView( floor, state, threshold ) {
 /**
  * The line under the phrase box, with how to talk to the elevator or what the speech recognition is doing.
  */
-function talkView( talk, actions ) {
+function talkView( talk ) {
 	if ( talk.status === 'listening' ) {
 		return html`<span class="live"></span>Listening...`;
 	}
@@ -312,11 +312,7 @@ function talkView( talk, actions ) {
 		return talk.note;
 	}
 
-	if ( talk.status === 'downloadable' ) {
-		return html`<button class="link" type="button" @click=${actions.installSpeech}>Install speech recognition</button> to talk to the elevator`;
-	}
-
-	return talk.status === 'ready' ? html`Hold the <kbd>space bar</kbd> to talk` : nothing;
+	return talk.status === 'ready' || talk.status === 'downloadable' ? html`Hold the <kbd>space bar</kbd> to talk` : nothing;
 }
 
 function buildingView( state, actions ) {
@@ -362,7 +358,7 @@ function buildingView( state, actions ) {
 						<button class="send" aria-label="Send" ?disabled=${state.busy || state.current === null}>${ICONS.send}</button>
 					</form>
 				</div>
-				<p class="talk">${talkView( state.talk, actions )}</p>
+				<p class="talk">${talkView( state.talk )}</p>
 			</div>
 		</section>`;
 }

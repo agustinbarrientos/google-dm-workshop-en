@@ -1192,14 +1192,6 @@ kbd {
 	font: 500 12px var(--font-mono);
 }
 
-.link {
-	padding: 0;
-	border: 0;
-	background: none;
-	color: #fff;
-	text-decoration: underline;
-}
-
 .live {
 	display: inline-block;
 	width: 8px;
