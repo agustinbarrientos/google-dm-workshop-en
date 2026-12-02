@@ -1,0 +1,18 @@
+{
+	"thresholds": {
+		"local": 0.4,
+		"cloud": 0.7
+	},
+	"floors": [
+		{
+			"name": "Entrance",
+			"description": "The door to the street. I am leaving, I want to go out, down to the street, I am going home.",
+			"closed": false
+		},
+		{
+			"name": "Terrace",
+			"description": "Outdoors, at the very top. I want some fresh air, to see the city, to go up to the top floor.",
+			"closed": false
+		}
+	]
+}
