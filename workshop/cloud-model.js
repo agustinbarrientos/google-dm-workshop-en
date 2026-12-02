@@ -5,9 +5,9 @@
  * Sends a phrase to Gemini and returns its answer.
  *
  * @param phrase - What the person said, like "My tooth hurts".
- * @param floors - The floors of the building: [ { id, number, name, description, closed } ].
+ * @param allFloors - Every floor of the building: [ { id, number, name, description, closed } ].
  * @returns The answer: { id, label, confidence, probabilities, tokens }.
  */
-export async function decide( phrase, floors ) {
+export async function decide( phrase, allFloors ) {
 	// You write this function in the workshop.
 }
