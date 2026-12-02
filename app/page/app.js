@@ -191,7 +191,8 @@ async function say( text ) {
 	}
 
 	const floors = numbered( state.settings.floors );
-	const entry = { phrase, model };
+	// The entry keeps the name every floor has now. The Console still shows it after a floor gets another name.
+	const entry = { phrase, model, names: new Map( floors.map( ( floor ) => [ floor.id, floor.name ] ) ) };
 	const started = performance.now();
 
 	state.busy = true;

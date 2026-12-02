@@ -614,6 +614,17 @@ fieldset:disabled .switch {
 	color: var(--accent);
 }
 
+/* A gray hint after a value, like the one a debugger shows next to the code. Copied text leaves it out. */
+.entry-output .hint {
+	margin-left: 8px;
+	padding: 1px 7px;
+	border-radius: 999px;
+	background: var(--line-soft);
+	color: var(--ink-soft);
+	font: 11px var(--font-sans);
+	user-select: none;
+}
+
 .entry-error {
 	color: var(--stop);
 }

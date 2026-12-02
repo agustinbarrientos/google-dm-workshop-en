@@ -179,23 +179,45 @@ function settingsView( state, actions ) {
 		</section>`;
 }
 
+/** The parts of one line of JSON: its indent, its key, its value and its comma. */
+const JSON_LINE = /^(\s*)(?:("(?:[^"\\]|\\.)*"): )?(.*?)(,?)$/;
+
 /**
  * Writes a value as JSON with a color for keys, strings and numbers.
  * Numbers are rounded to three decimals to keep a probability on one short line.
+ * Some values get a gray hint after them, the way a debugger shows a value next to the code.
+ * A floor's id gets the name the floor had. A confidence or a probability gets its percentage.
+ *
+ * @param value - What decide() returned.
+ * @param names - The name every floor had when the model answered, by the floor's id.
  */
-function codeView( value ) {
-	const text = JSON.stringify( value, ( key, one ) => ( typeof one === 'number' ? Math.round( one * 1000 ) / 1000 : one ), 2 );
+function codeView( value, names ) {
+	// The keys of the objects that the current line is inside of, the outermost first.
+	const inside = [];
 
-	return text.split( /("[^"]*":?|-?\d+(?:\.\d+)?)/ ).map( ( part ) => {
-		if ( part.endsWith( '":' ) ) {
-			return html`<span class="key">${part.slice( 0, -1 )}</span>:`;
+	return JSON.stringify( value, null, 2 ).split( '\n' ).map( ( line, index ) => {
+		const [ , indent, key, rest, comma ] = line.match( JSON_LINE );
+		let shown = rest;
+		let hint;
+
+		if ( rest === '{' || rest === '[' ) {
+			inside.push( key );
+		} else if ( rest === '}' || rest === ']' ) {
+			inside.pop();
+		} else if ( rest.startsWith( '"' ) ) {
+			shown = html`<span class="string">${rest}</span>`;
+			hint = names.get( JSON.parse( rest ) );
+		} else if ( !Number.isNaN( Number( rest ) ) ) {
+			const number = Number( rest );
+
+			shown = html`<span class="number">${Math.round( number * 1000 ) / 1000}</span>`;
+
+			if ( key === '"confidence"' || inside.at( -1 ) === '"probabilities"' ) {
+				hint = `${( number * 100 ).toFixed( 2 )}%`;
+			}
 		}
 
-		if ( part.startsWith( '"' ) ) {
-			return html`<span class="string">${part}</span>`;
-		}
-
-		return /^-?\d/.test( part ) ? html`<span class="number">${part}</span>` : part;
+		return html`${index ? '\n' : nothing}${indent}${key ? html`<span class="key">${key}</span>: ` : nothing}${shown}${comma}${hint ? html`<span class="hint">${hint}</span>` : nothing}`;
 	} );
 }
 
@@ -222,7 +244,7 @@ function entryView( entry ) {
 			</ul>
 			${entry.error
 				? html`<p class="entry-error">${entry.error}</p>`
-				: html`<pre class="entry-output">${codeView( entry.answer )}</pre>`}
+				: html`<pre class="entry-output">${codeView( entry.answer, entry.names )}</pre>`}
 		</article>`;
 }
 
