@@ -94,19 +94,25 @@ function save() {
  * The last answer goes away. Its percentages belong to the floors as they were.
  */
 function floorsChanged() {
-	const top = state.settings.floors.length - 1;
-
 	state.answer = null;
-
-	// A car above the new top floor goes there with no trip.
-	if ( state.at > top ) {
-		state.at = top;
-		state.trip = 0;
-		state.shown = top;
-	}
-
 	save();
 	update();
+}
+
+/**
+ * Sends the car to the first floor after the building gained or lost floors.
+ * The floor the car was on can be another floor now, or it can be gone.
+ */
+function backToFirstFloor() {
+	const top = state.settings.floors.length - 1;
+
+	// A car above the new top floor starts its trip from the top.
+	state.at = Math.min( state.at, top );
+	state.shown = Math.min( state.shown, top );
+
+	if ( state.at !== 0 ) {
+		travel( 0 );
+	}
 }
 
 /**
@@ -118,6 +124,7 @@ function putFloors( middle ) {
 	const { floors } = state.settings;
 
 	floors.splice( 1, floors.length - 2, ...middle );
+	backToFirstFloor();
 	floorsChanged();
 }
 
@@ -332,6 +339,7 @@ const actions = {
 
 		if ( floors.length < MAX_FLOORS ) {
 			floors.splice( floors.length - 1, 0, { name: 'New floor', description: '', closed: false } );
+			backToFirstFloor();
 			floorsChanged();
 		}
 	},
@@ -340,6 +348,7 @@ const actions = {
 		const { floors } = state.settings;
 
 		floors.splice( floors.indexOf( floor ), 1 );
+		backToFirstFloor();
 		floorsChanged();
 	},
 
