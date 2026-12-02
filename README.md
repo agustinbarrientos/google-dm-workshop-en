@@ -45,4 +45,4 @@ Copy `.env.example` to `.env` and paste your key after `GEMINI_API_KEY=`.
 Node, Express, Google's `@google/genai` SDK and lit-html.
 There is no build step.
 
-<sub>Workshop was made by Agustin Barrientos for the DevFest 2026 season. It's available at <a href="https://agustinbarrientos.com" target="_blank">agustinbarrientos.com</a>.</sub>
+<sub>A workshop by Agustin Barrientos for the DevFest 2026 season. Available at <a href="https://agustinbarrientos.com" target="_blank">agustinbarrientos.com</a>.</sub>
