@@ -65,16 +65,19 @@ function resizerView( column, label, state, actions ) {
  */
 function modelView( id, state, actions ) {
 	const ready = canAnswer( id, state.ready );
-	const status = id === 'local' ? LOCAL_STATUS[ state.ready.local ]
+	const found = id === 'local' ? LOCAL_STATUS[ state.ready.local ]
 		: state.ready.cloud ? 'Ready'
 		: 'GEMINI_API_KEY is missing in .env';
+	// A model that works still needs its decide(). The tag says Ready only when both are there.
+	const empty = found === 'Ready' && !state.written[ id ];
+	const status = empty ? 'decide() is empty' : found;
 
 	return html`
 		<label class="model" ?data-ready=${ready}>
 			<input type="radio" name="model" .checked=${state.current === id} ?disabled=${!ready} @change=${() => actions.pick( id )}>
 			<span class="model-head">
 				<span class="model-name">${MODELS[ id ].name}</span>
-				<span class="tag" data-tone=${ready ? 'go' : 'stay'}>${status}</span>
+				<span class="tag" data-tone=${ready && !empty ? 'go' : 'stay'}>${status}</span>
 			</span>
 			<span class="model-where"><img src=${MODELS[ id ].logo} alt="">${MODELS[ id ].where}</span>
 		</label>`;
