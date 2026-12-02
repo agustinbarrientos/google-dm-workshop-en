@@ -3,7 +3,7 @@
 /**
  * Applies the rules of the elevator to a model's answer.
  *
- * @param answer - What the model answered: { label, confidence, probabilities }.
+ * @param answer - What the model answered: { id, label, confidence, probabilities }.
  * @param floors - The floors of the building: [ { id, number, name, description, closed } ].
  * @param threshold - How sure the model has to be, from 0 to 1.
  * @returns The floor the elevator goes to, or nothing when it stays where it is.

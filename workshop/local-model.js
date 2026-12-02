@@ -6,7 +6,7 @@
  *
  * @param phrase - What the person said, like "My tooth hurts".
  * @param floors - The floors of the building: [ { id, number, name, description, closed } ].
- * @returns The answer: { label, confidence, probabilities }.
+ * @returns The answer: { id, label, confidence, probabilities }.
  */
 export async function decide( phrase, floors ) {
 	// You write this function in the workshop.
