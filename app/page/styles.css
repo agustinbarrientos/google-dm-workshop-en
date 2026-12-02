@@ -1,0 +1,1251 @@
+:root {
+	color-scheme: light;
+
+	--bg: #fcfcfb;
+	--surface: #ffffff;
+	--ink: #17171a;
+	--ink-soft: #56565c;
+	--ink-faint: #71717b;
+	--line: #e7e6e2;
+	--line-soft: #f2f1ec;
+	--accent: #2257e6;
+	--accent-soft: #e8eeff;
+	--go: #17803d;
+	--go-soft: #ebf8ef;
+	--stay: #b45309;
+	--stay-soft: #fef4e0;
+	--stop: #b42318;
+	--stop-soft: #fee4e2;
+	--sky: #dce7ff;
+	--street: #25262c;
+	--sidewalk: #c9ccd4;
+	--lane: #f5c84b;
+
+	--font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+	--font-mono: 'Geist Mono', ui-monospace, monospace;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	height: 100%;
+	margin: 0;
+}
+
+body {
+	background: var(--bg);
+	color: var(--ink);
+	font: 14px/1.5 var(--font-sans);
+	-webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea {
+	font: inherit;
+	color: inherit;
+}
+
+button {
+	cursor: pointer;
+}
+
+button:disabled {
+	cursor: default;
+}
+
+:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+/* The three columns. The page gives Settings and the building their widths in --width. The Console takes the rest. */
+
+#app {
+	display: flex;
+	height: 100dvh;
+}
+
+.column {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+}
+
+/* A window too narrow for the widths shrinks Settings and the building. No column gets narrower than its min-width. app.js uses the same widths. */
+
+.settings,
+.building {
+	flex: 0 1 calc(var(--width) * 1px);
+}
+
+.settings {
+	min-width: 260px;
+}
+
+.console {
+	flex: 1;
+	min-width: 280px;
+}
+
+.building {
+	min-width: 360px;
+}
+
+/* The border of a column. A drag or an arrow key on it changes the column's width. It covers the line and the 8px to its right. The scrollbar to the left of the line stays free. */
+
+.resizer {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	z-index: 1;
+	width: 9px;
+	cursor: col-resize;
+	touch-action: none;
+}
+
+.settings .resizer {
+	right: -9px;
+}
+
+.building .resizer {
+	left: -1px;
+}
+
+.resizer::after {
+	content: '';
+	position: absolute;
+	inset: 0 6px 0 0;
+	background: var(--accent);
+	opacity: 0;
+	transition: opacity 0.15s;
+}
+
+.resizer:hover::after,
+.resizer:active::after,
+.resizer:focus-visible::after {
+	opacity: 1;
+}
+
+/* The line shows the focus. */
+.resizer:focus-visible {
+	outline: 0;
+}
+
+.column + .column {
+	border-left: 1px solid var(--line);
+}
+
+.column-head {
+	display: flex;
+	flex: none;
+	align-items: center;
+	gap: 12px;
+	height: 56px;
+	padding: 0 20px;
+	border-bottom: 1px solid var(--line);
+}
+
+.column-head h2 {
+	margin: 0 auto 0 0;
+	font-size: 15px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.column-body {
+	flex: 1;
+	padding: 20px;
+	overflow-y: auto;
+}
+
+.chip {
+	padding: 3px 11px;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--surface);
+	font-size: 12.5px;
+}
+
+.chip:hover {
+	border-color: var(--ink-faint);
+}
+
+/* A short label for a state. Each tone has its own color. */
+
+.tag {
+	padding: 1px 8px;
+	border-radius: 9px;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: 0;
+}
+
+.tag[data-tone='go'] {
+	background: var(--go-soft);
+	color: var(--go);
+}
+
+.tag[data-tone='stay'] {
+	background: var(--stay-soft);
+	color: var(--stay);
+}
+
+.tag[data-tone='stop'] {
+	background: var(--stop-soft);
+	color: var(--stop);
+}
+
+/* The name of a button that shows only an icon. It comes up under the button with the pointer or the keyboard focus on it. */
+
+.tip {
+	position: relative;
+}
+
+.tip::after {
+	content: attr(aria-label);
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 50%;
+	z-index: 2;
+	padding: 3px 8px;
+	border-radius: 6px;
+	background: var(--ink);
+	color: #fff;
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+	opacity: 0;
+	pointer-events: none;
+	translate: -50% 0;
+	transition: opacity 0.15s;
+}
+
+.tip:hover::after,
+.tip:focus-visible::after {
+	opacity: 1;
+	transition-delay: 0.3s;
+}
+
+/* Settings. */
+
+.group {
+	min-width: 0;
+	margin: 0 0 28px;
+	padding: 0;
+	border: 0;
+}
+
+.group legend {
+	margin-bottom: 10px;
+	padding: 0;
+	color: var(--ink-soft);
+	font-size: 13px;
+	font-weight: 600;
+}
+
+.model {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: 4px 10px;
+	padding: 12px 14px;
+	border: 1px solid var(--line);
+	border-radius: 11px;
+	background: var(--surface);
+	cursor: pointer;
+}
+
+.model + .model {
+	margin-top: 8px;
+}
+
+.model input {
+	grid-row: span 2;
+	margin: 4px 0 0;
+	accent-color: var(--accent);
+}
+
+.model:has(input:checked) {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.model:not([data-ready]) {
+	border-style: dashed;
+	background: none;
+	cursor: default;
+}
+
+/* The tag goes beside the name, or under it when the two don't fit on one line. */
+.model-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px 8px;
+}
+
+.model-name {
+	font-weight: 600;
+}
+
+.model-where {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--ink-soft);
+	font-size: 13px;
+}
+
+.model-where img {
+	width: 14px;
+	height: 14px;
+}
+
+.threshold {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	row-gap: 6px;
+	margin-top: 18px;
+	font-weight: 500;
+}
+
+.threshold output {
+	font-family: var(--font-mono);
+}
+
+.threshold input {
+	grid-column: 1 / -1;
+	width: 100%;
+	margin: 0;
+	accent-color: var(--accent);
+}
+
+.presets {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+	margin: 0 0 12px;
+	color: var(--ink-soft);
+	font-size: 13px;
+}
+
+.presets .icon {
+	width: 30px;
+	height: 30px;
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	background: var(--surface);
+}
+
+.presets .icon:hover {
+	border-color: var(--ink-faint);
+}
+
+.presets .chip {
+	margin-left: auto;
+}
+
+.editor {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.editor-floor {
+	padding: 10px 10px 8px;
+	border: 1px solid var(--line);
+	border-radius: 11px;
+	background: var(--surface);
+}
+
+.editor-top {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+}
+
+.editor-number {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 24px;
+	height: 24px;
+	margin-right: 2px;
+	border-radius: 7px;
+	background: var(--line-soft);
+	font: 500 12px var(--font-mono);
+}
+
+.editor-name,
+.editor-floor textarea {
+	border: 0;
+	border-radius: 7px;
+	background: none;
+}
+
+.editor-name:hover,
+.editor-floor textarea:hover {
+	background: var(--line-soft);
+}
+
+.editor-name {
+	flex: 1;
+	min-width: 0;
+	padding: 3px 6px;
+	font-weight: 600;
+}
+
+.editor-floor textarea {
+	display: block;
+	width: 100%;
+	min-height: 3lh;
+	margin-top: 4px;
+	padding: 4px 6px;
+	color: var(--ink-soft);
+	font-size: 13px;
+	resize: none;
+	field-sizing: content;
+}
+
+.editor-bottom {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 4px;
+	padding: 0 6px;
+	color: var(--ink-faint);
+	font-size: 12px;
+}
+
+.icon {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 26px;
+	height: 26px;
+	padding: 0;
+	border: 0;
+	border-radius: 7px;
+	background: none;
+	color: var(--ink-soft);
+}
+
+.icon:hover:enabled {
+	background: var(--line-soft);
+	color: var(--ink);
+}
+
+.icon:disabled {
+	opacity: 0.3;
+}
+
+svg {
+	width: 16px;
+	height: 16px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* An icon drawn as a filled shape. The others are lines. */
+svg.filled {
+	fill: currentColor;
+	stroke: none;
+}
+
+.switch {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	color: var(--ink-soft);
+	cursor: pointer;
+}
+
+.switch input {
+	position: relative;
+	width: 28px;
+	height: 16px;
+	margin: 0;
+	border-radius: 999px;
+	background: var(--line);
+	appearance: none;
+	cursor: pointer;
+	transition: background 0.15s;
+}
+
+.switch input::after {
+	content: '';
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: #fff;
+	box-shadow: 0 1px 2px rgb(0 0 0 / 0.25);
+	transition: translate 0.15s;
+}
+
+.switch input:checked {
+	background: var(--stop);
+}
+
+.switch input:checked::after {
+	translate: 12px 0;
+}
+
+.editor-add {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	width: 100%;
+	padding: 8px;
+	border: 1px dashed var(--line);
+	border-radius: 11px;
+	background: none;
+	color: var(--ink-soft);
+}
+
+.editor-add:hover:enabled {
+	border-color: var(--ink-faint);
+	color: var(--ink);
+}
+
+fieldset:disabled .icon,
+fieldset:disabled .editor-add,
+fieldset:disabled .switch {
+	display: none;
+}
+
+/* Console. */
+
+.console {
+	background: var(--surface);
+}
+
+.console .column-body {
+	padding: 0;
+	font-family: var(--font-mono);
+	font-size: 12.5px;
+}
+
+.total {
+	color: var(--ink-soft);
+	font: 12px var(--font-mono);
+}
+
+.entry {
+	padding: 16px 20px;
+	border-bottom: 1px solid var(--line-soft);
+}
+
+.entry-phrase {
+	display: flex;
+	gap: 9px;
+	margin: 0;
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.entry-phrase::before {
+	content: '›';
+	color: var(--accent);
+	font-weight: 600;
+}
+
+.entry-meta {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 6px;
+	margin: 8px 0 0 17px;
+	padding: 0;
+	list-style: none;
+}
+
+.entry-meta li {
+	padding: 1px 9px;
+	border-radius: 999px;
+	background: var(--line-soft);
+	color: var(--ink-soft);
+	font-size: 11.5px;
+}
+
+.entry[data-model='local'] .entry-meta li:first-child {
+	background: var(--go-soft);
+	color: var(--go);
+}
+
+.entry[data-model='cloud'] .entry-meta li:first-child {
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+
+.entry-output,
+.entry-error {
+	margin: 10px 0 0 17px;
+	font: inherit;
+	line-height: 1.6;
+	white-space: pre-wrap;
+}
+
+.entry-output {
+	color: var(--ink-faint);
+}
+
+.entry-output .key {
+	color: var(--ink);
+}
+
+.entry-output .string {
+	color: var(--go);
+}
+
+.entry-output .number {
+	color: var(--accent);
+}
+
+.entry-error {
+	color: var(--stop);
+}
+
+/* The building. */
+
+.building {
+	container-type: inline-size;
+	/* The clouds stay over the sky and under everything else. */
+	isolation: isolate;
+	background: linear-gradient(var(--sky), #f4f7ff 62%);
+}
+
+/* The clouds drift to the right. They repeat every width of the building, and one loop moves them that far. */
+.building::before {
+	content: '';
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	background:
+		radial-gradient(70px 20px at 16% 11%, rgb(255 255 255 / 0.85), transparent 72%),
+		radial-gradient(110px 26px at 27% 14%, rgb(255 255 255 / 0.8), transparent 72%),
+		radial-gradient(90px 22px at 78% 7%, rgb(255 255 255 / 0.8), transparent 72%);
+	background-repeat: repeat-x;
+	animation: drift 120s linear infinite;
+}
+
+@keyframes drift {
+	to {
+		background-position-x: 100cqw;
+	}
+}
+
+.scene {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	padding: 44px 28px 0;
+	overflow-y: auto;
+}
+
+/* The floors share the height the scene has. A floor is 104px tall at most and 30px at least. A building too tall for that scrolls. */
+.tower {
+	position: relative;
+	display: grid;
+	flex: 0 1 calc(var(--floors) * 104px + 2px);
+	grid-template-columns: 1fr 76px;
+	width: 100%;
+	min-height: calc(var(--floors) * 30px + 2px);
+	max-width: 440px;
+	margin: auto auto 0;
+	border: 2px solid var(--ink);
+	border-bottom: 0;
+	border-radius: 16px 16px 0 0;
+	background: var(--surface);
+	box-shadow: 0 30px 60px -34px rgb(34 87 230 / 0.55);
+}
+
+/* The machine room of the elevator, on the roof. */
+.tower::before {
+	content: '';
+	position: absolute;
+	top: -16px;
+	right: 12px;
+	width: 50px;
+	height: 14px;
+	border-radius: 5px 5px 0 0;
+	background: var(--ink);
+}
+
+.floors {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/* Every floor gets the same height. The rules under "A shorter floor" depend on that height. */
+.floors li {
+	flex: 1;
+	container: floor / size;
+}
+
+.floor {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	grid-template-rows: 1fr auto;
+	column-gap: 12px;
+	height: 100%;
+	padding: 14px 16px 12px;
+	border-bottom: 1px solid var(--line);
+}
+
+.floors li:first-child .floor {
+	border-radius: 14px 0 0;
+}
+
+.floors li:last-child .floor {
+	border-bottom: 0;
+}
+
+.floor[data-closed] {
+	background: repeating-linear-gradient(-45deg, transparent 0 10px, rgb(180 35 24 / 0.05) 10px 20px);
+}
+
+.floor-plate {
+	display: grid;
+	place-items: center;
+	width: 28px;
+	height: 28px;
+	border: 1.5px solid var(--ink);
+	border-radius: 8px;
+	font: 600 13px var(--font-mono);
+}
+
+.floor[data-here] {
+	background-image: linear-gradient(90deg, transparent 45%, var(--accent-soft));
+}
+
+.floor[data-here] .floor-plate {
+	background: var(--ink);
+	color: #fff;
+}
+
+.floor-text {
+	min-width: 0;
+}
+
+.floor h3 {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	overflow: hidden;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.3;
+	letter-spacing: -0.01em;
+	white-space: nowrap;
+}
+
+/* A name too long for its floor ends in three dots. */
+.floor-name {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.floor p {
+	display: -webkit-box;
+	margin: 2px 0 0;
+	overflow: hidden;
+	color: var(--ink-soft);
+	font-size: 12.5px;
+	line-height: 1.4;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+/* The percentage the model gave the floor, with a mark at the threshold. */
+
+.match {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: 1fr 38px;
+	align-items: center;
+	gap: 10px;
+}
+
+.match-track {
+	position: relative;
+	height: 6px;
+	border-radius: 3px;
+	background: var(--line-soft);
+}
+
+.match-fill {
+	display: block;
+	width: var(--p);
+	height: 100%;
+	border-radius: 3px;
+	background: #c5c5cc;
+	transition: width 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.match-threshold {
+	position: absolute;
+	top: -3px;
+	bottom: -3px;
+	left: var(--t);
+	width: 2px;
+	margin-left: -1px;
+	border-radius: 1px;
+	background: var(--ink);
+}
+
+.match-value {
+	color: var(--ink-faint);
+	font: 500 12px var(--font-mono);
+	text-align: right;
+}
+
+.floor[data-picked] .match-value {
+	color: var(--ink);
+	font-weight: 600;
+}
+
+.floor[data-picked='yes'] .match-fill {
+	background: var(--go);
+}
+
+.floor[data-picked='no'] .match-fill {
+	background: var(--stay);
+}
+
+/* A shorter floor. The sizes are in em of the page's 14px font. 7em is 98px, 5.5em is 77px and 3.5em is 49px. */
+
+/* A floor shorter than 98px has one line of description. */
+@container floor (height < 7em) {
+	.floor {
+		padding-block: 10px 9px;
+	}
+
+	.floor p {
+		-webkit-line-clamp: 1;
+	}
+}
+
+/* A floor shorter than 77px hides the description and makes the number and the name smaller. */
+@container floor (height < 5.5em) {
+	.floor {
+		padding-block: 5px 6px;
+	}
+
+	.floor p {
+		display: none;
+	}
+
+	.floor h3 {
+		font-size: 14px;
+	}
+
+	.floor-plate {
+		width: 20px;
+		height: 20px;
+		border-radius: 6px;
+		font-size: 12px;
+	}
+}
+
+/* A floor shorter than 49px puts the number, the name and the percentage on one row. The tag of a closed floor goes under the name when the two don't fit. */
+@container floor (height < 3.5em) {
+	.floor {
+		grid-template: 1fr / auto minmax(0, 1fr) 42%;
+		align-items: center;
+		padding-block: 0;
+	}
+
+	.floor h3 {
+		flex-wrap: wrap;
+		row-gap: 0;
+		font-size: 13px;
+		line-height: 1.15;
+	}
+
+	.floor-plate {
+		font-size: 11px;
+	}
+
+	.match {
+		grid-column: auto;
+	}
+}
+
+/* The elevator. */
+
+.shaft {
+	position: relative;
+	overflow: hidden;
+	border-left: 2px solid var(--ink);
+	border-radius: 0 14px 0 0;
+	background: linear-gradient(90deg, #e9edf6, #f7f8fc 50%, #e9edf6);
+}
+
+/* The cable. */
+.shaft::before {
+	content: '';
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	left: 50%;
+	width: 2px;
+	margin-left: -1px;
+	background: #c3c8d4;
+}
+
+/* The car's box is one floor tall. It goes up by its own height for every floor. A floor that changes its height takes the car along with no transition. */
+.car {
+	position: absolute;
+	right: 10px;
+	bottom: 0;
+	left: 10px;
+	height: calc(100% / var(--floors));
+	container: car / size;
+	translate: 0 calc(var(--at) * -100%);
+	/* The car takes 480ms for every floor. */
+	transition: translate calc(var(--trip) * 480ms) cubic-bezier(0.5, 0, 0.2, 1);
+}
+
+/* A trip waits 280ms for the doors to close. */
+.car[data-moving] {
+	transition-delay: 280ms;
+}
+
+.cabin {
+	position: absolute;
+	inset: 8px 0;
+	display: grid;
+	grid-template-rows: auto 1fr;
+	justify-items: center;
+	padding-top: 8px;
+	border-radius: 10px;
+	background: var(--accent);
+	box-shadow: 0 8px 18px -8px rgb(34 87 230 / 0.8);
+}
+
+/* The car's display looks like the LED panel of an elevator. The floor number is on the left. The arrow on the right shows the way during a trip. */
+.car-display {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	width: calc(100% - 12px);
+	padding: 2px 5px;
+	border-radius: 4px;
+	background: #14110f;
+	color: #ffb23e;
+	font: 900 15px/1 'Doto', var(--font-mono);
+	text-shadow: 0 0 6px rgb(255 178 62 / 0.7);
+}
+
+.car-heading {
+	display: grid;
+	visibility: hidden;
+}
+
+.car-heading[data-way] {
+	visibility: visible;
+}
+
+.car-heading[data-way='down'] {
+	scale: 1 -1;
+}
+
+.car-heading svg {
+	width: 11px;
+	height: 6.6px;
+	fill: currentColor;
+	stroke: none;
+	filter: drop-shadow(0 0 3px rgb(255 178 62 / 0.7));
+}
+
+/* The doors are open while the car waits at a floor, with the light of the cabin behind them. */
+.car-doors {
+	display: flex;
+	justify-content: space-between;
+	width: calc(100% - 12px);
+	margin-top: 8px;
+	overflow: hidden;
+	border-radius: 4px 4px 0 0;
+	background: #ffe9a8;
+}
+
+.car-doors i {
+	width: 50%;
+	background: #1b47c4;
+	box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+	scale: 0 1;
+	transform-origin: left;
+	transition: scale 280ms ease;
+}
+
+.car-doors i:last-child {
+	transform-origin: right;
+}
+
+.car[data-moving] .car-doors i {
+	scale: 1 1;
+}
+
+/* A shorter car. It changes under 77px and under 49px. */
+
+@container car (height < 5.5em) {
+	.cabin {
+		inset: 5px 0;
+		padding-top: 4px;
+		border-radius: 8px;
+	}
+
+	.car-doors {
+		margin-top: 4px;
+	}
+}
+
+/* A car shorter than 49px shows its floor number alone. */
+@container car (height < 3.5em) {
+	.cabin {
+		inset: 3px 0;
+		grid-template-rows: 1fr;
+		align-items: center;
+		padding-top: 0;
+		border-radius: 6px;
+	}
+
+	.car-display {
+		padding: 1px 5px;
+		font-size: 12px;
+	}
+
+	.car-doors {
+		display: none;
+	}
+}
+
+/* The question before a person's floors go away. */
+
+.ask {
+	width: min(340px, 100vw - 40px);
+	padding: 22px;
+	border: 0;
+	border-radius: 16px;
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: 0 30px 80px -20px rgb(0 0 0 / 0.5);
+}
+
+.ask::backdrop {
+	background: rgb(23 23 26 / 0.45);
+}
+
+.ask h2 {
+	margin: 0;
+	font-size: 16px;
+	font-weight: 600;
+	letter-spacing: -0.01em;
+}
+
+.ask p {
+	margin: 6px 0 20px;
+	color: var(--ink-soft);
+}
+
+.ask-buttons {
+	display: flex;
+	justify-content: flex-end;
+	gap: 8px;
+}
+
+.ask .chip {
+	padding: 6px 14px;
+	font-size: 13.5px;
+	font-weight: 500;
+}
+
+.chip.danger {
+	border-color: var(--stop);
+	background: var(--stop);
+	color: #fff;
+}
+
+/* The street, with the phrase box on it. */
+
+.street {
+	flex: none;
+	padding: 12px 28px;
+	border-top: 10px solid var(--sidewalk);
+	background: var(--street);
+	color: #fff;
+	text-align: center;
+}
+
+.street :focus-visible {
+	outline-color: #9db9ff;
+}
+
+/* The line painted on the street runs behind the phrase box. */
+.lane {
+	position: relative;
+	margin: 0 -28px 10px;
+	padding: 0 28px;
+}
+
+.lane::before {
+	content: '';
+	position: absolute;
+	top: 50%;
+	right: 0;
+	left: 0;
+	height: 3px;
+	margin-top: -1.5px;
+	background: repeating-linear-gradient(90deg, var(--lane) 0 28px, transparent 28px 56px);
+}
+
+.say {
+	position: relative;
+	max-width: 440px;
+	margin: 0 auto;
+}
+
+.say input {
+	width: 100%;
+	height: 54px;
+	padding: 0 62px 0 24px;
+	border: 0;
+	border-radius: 999px;
+	background: #fff;
+	box-shadow: 0 12px 30px -10px rgb(0 0 0 / 0.6);
+	color: var(--ink);
+	font-size: 16px;
+}
+
+.say input::placeholder {
+	color: var(--ink-faint);
+}
+
+.send {
+	position: absolute;
+	top: 7px;
+	right: 7px;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--accent);
+	color: #fff;
+}
+
+.send svg {
+	width: 20px;
+	height: 20px;
+	stroke-width: 2.4;
+}
+
+.send:disabled {
+	opacity: 0.55;
+}
+
+.talk {
+	min-height: 1.7em;
+	margin: 0;
+	color: rgb(255 255 255 / 0.72);
+	font-size: 13px;
+}
+
+kbd {
+	padding: 1px 7px;
+	border: 1px solid rgb(255 255 255 / 0.36);
+	border-bottom-width: 2px;
+	border-radius: 6px;
+	background: rgb(255 255 255 / 0.08);
+	color: #fff;
+	font: 500 12px var(--font-mono);
+}
+
+.link {
+	padding: 0;
+	border: 0;
+	background: none;
+	color: #fff;
+	text-decoration: underline;
+}
+
+.live {
+	display: inline-block;
+	width: 8px;
+	height: 8px;
+	margin-right: 8px;
+	border-radius: 50%;
+	background: #ff6b5e;
+	animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+	50% {
+		opacity: 0.3;
+	}
+}
+
+/* A narrow screen stacks the columns, with the building first. The building fills the screen. */
+
+@media (max-width: 1000px) {
+	#app {
+		flex-direction: column;
+		height: auto;
+	}
+
+	.column {
+		flex: none;
+		min-width: 0;
+	}
+
+	.building {
+		order: -1;
+		height: 100dvh;
+	}
+
+	.column + .column {
+		border-top: 1px solid var(--line);
+		border-left: 0;
+	}
+
+	.column-body {
+		overflow: visible;
+	}
+
+	.resizer {
+		display: none;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.car,
+	.car-doors i,
+	.match-fill {
+		transition: none;
+	}
+
+	.building::before,
+	.live {
+		animation: none;
+	}
+}
