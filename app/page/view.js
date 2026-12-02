@@ -184,7 +184,7 @@ const JSON_LINE = /^(\s*)(?:("(?:[^"\\]|\\.)*"): )?(.*?)(,?)$/;
 
 /**
  * Writes a value as JSON with a color for keys, strings and numbers.
- * Numbers are rounded to three decimals to keep a probability on one short line.
+ * A number with decimals always shows four of them. A probability and its percentage then show the same digits.
  * Some values get a gray hint after them, the way a debugger shows a value next to the code.
  * A floor's id gets the name the floor had. A confidence or a probability gets its percentage.
  *
@@ -210,7 +210,7 @@ function codeView( value, names ) {
 		} else if ( !Number.isNaN( Number( rest ) ) ) {
 			const number = Number( rest );
 
-			shown = html`<span class="number">${Math.round( number * 1000 ) / 1000}</span>`;
+			shown = html`<span class="number">${Number.isInteger( number ) ? rest : number.toFixed( 4 )}</span>`;
 
 			if ( key === '"confidence"' || inside.at( -1 ) === '"probabilities"' ) {
 				hint = `${( number * 100 ).toFixed( 2 )}%`;
