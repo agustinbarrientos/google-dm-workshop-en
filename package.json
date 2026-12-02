@@ -1,0 +1,19 @@
+{
+	"name": "google-dm-workshop-en",
+	"version": "1.0.0",
+	"description": "An elevator that understands where you want to go, built with a decision model in Chrome and Gemini Decision 1.",
+	"type": "module",
+	"private": true,
+	"engines": {
+		"node": ">=22"
+	},
+	"scripts": {
+		"dev": "node --watch app/server.js",
+		"start": "node app/server.js"
+	},
+	"dependencies": {
+		"@google/genai": "^3.6.1",
+		"express": "^5.3.0",
+		"lit-html": "^3.3.3"
+	}
+}
