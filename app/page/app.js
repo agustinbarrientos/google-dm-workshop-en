@@ -412,13 +412,9 @@ const actions = {
 		state.log = [];
 		update();
 	},
-
-	installSpeech() {
-		talk.install();
-	},
 };
 
-const talk = holdToTalk( {
+holdToTalk( {
 	canStart: () => !state.busy && state.pending === null,
 	onChange( next ) {
 		state.talk = next;

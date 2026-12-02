@@ -15,7 +15,7 @@ const TYPING = 'input, textarea, select, button';
  * Space starts a hold from anywhere outside a field or a button, and from the phrase box while it is empty.
  *
  * @param options - `canStart()` says whether a hold may start now. `onChange( talk )` gets { status, hearing, note } on every change. `onText( words )` gets the phrase once a hold ends.
- * @returns `install()` to download Chrome's speech pack. It needs a click.
+ * Chrome hides an installed speech pack from a site that never asked for it. The first hold asks for it.
  */
 export function holdToTalk( { canStart, onChange, onText } ) {
 	const Recognition = globalThis.SpeechRecognition;
@@ -24,6 +24,8 @@ export function holdToTalk( { canStart, onChange, onText } ) {
 	const talk = { status: 'unsupported', hearing: '', note: '' };
 	let recognizer = null;
 	let releaseTimer = null;
+	// True while Space is down during the first hold.
+	let held = false;
 
 	const set = ( changes ) => {
 		Object.assign( talk, changes );
@@ -32,7 +34,7 @@ export function holdToTalk( { canStart, onChange, onText } ) {
 
 	// Chrome puts processLocally on the recognizers that can listen on the computer.
 	if ( !Recognition || !( 'processLocally' in Recognition.prototype ) || !Recognition.available ) {
-		return { install() {} };
+		return;
 	}
 
 	Recognition.available( pack ).then( ( answer ) => {
@@ -86,6 +88,24 @@ export function holdToTalk( { canStart, onChange, onText } ) {
 		}, RELEASE_MS );
 	}
 
+	/**
+	 * Asks Chrome for the speech pack. It starts to listen right after if Space is still down.
+	 * The call needs a key press or a click. A pack that is already on the computer is ready at once.
+	 */
+	async function install() {
+		set( { status: 'installing', note: '' } );
+
+		const installed = await Recognition.install( pack ).catch( () => false );
+
+		set( installed
+			? { status: 'ready' }
+			: { status: 'downloadable', note: 'Speech recognition could not be installed. You can type.' } );
+
+		if ( installed && held ) {
+			start();
+		}
+	}
+
 	window.addEventListener( 'keydown', ( event ) => {
 		if ( event.code !== 'Space' ) {
 			return;
@@ -103,30 +123,37 @@ export function holdToTalk( { canStart, onChange, onText } ) {
 		const inPhraseBox = event.target.matches?.( '[data-talk]' ) && event.target.value === '';
 		const typing = event.target.closest?.( TYPING ) && !inPhraseBox;
 
-		if ( talk.status === 'ready' && !event.repeat && !typing && canStart() ) {
+		if ( talk.status === 'installing' && held ) {
+			// The first hold is still down while Chrome gets the pack.
+			event.preventDefault();
+			return;
+		}
+
+		if ( event.repeat || typing || !canStart() ) {
+			return;
+		}
+
+		if ( talk.status === 'ready' ) {
 			event.preventDefault();
 			start();
+		} else if ( talk.status === 'downloadable' ) {
+			event.preventDefault();
+			held = true;
+			install();
 		}
 	} );
 
 	window.addEventListener( 'keyup', ( event ) => {
 		if ( event.code === 'Space' ) {
+			held = false;
 			release();
 		}
 	} );
 
 	// No keyup comes when the window loses focus during a hold.
-	window.addEventListener( 'blur', release );
+	window.addEventListener( 'blur', () => {
+		held = false;
+		release();
+	} );
 
-	return {
-		async install() {
-			set( { status: 'installing', note: '' } );
-
-			const installed = await Recognition.install( pack ).catch( () => false );
-
-			set( installed
-				? { status: 'ready' }
-				: { status: 'downloadable', note: 'Speech recognition could not be installed. You can type.' } );
-		},
-	};
 }
